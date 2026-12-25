@@ -1,7 +1,7 @@
 # 名前を変えるときは、下の name だけを書き換える (exe の名前、画面の題名、設定の保存先に使う)
 [package]
 name = "SC-QoL-MOD"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 
 [lib]
@@ -9,6 +9,7 @@ name = "sc_qol_core"
 path = "src/lib.rs"
 
 [dependencies]
+iced-x86 = { version = "1.21", default-features = false, features = ["std", "decoder", "instr_info"] }
 memchr = "2"
 
 [target.'cfg(windows)'.dependencies]

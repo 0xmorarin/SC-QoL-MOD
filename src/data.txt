@@ -1,0 +1,104 @@
+site fog_visibility 64 - | 48 85 c0 0f 84 ?? ?? ?? ?? 48 8b 8e ?? ?? ?? ?? 48 89 f2 45 31 c0 e8 ?? ?? ?? ?? 48 89 86 ?? ?? ?? ?? 48 8b 8e ?? ?? ?? ?? 4c 8b 01 48 89 c2 41 ff 90 ?? ?? ?? ?? 48 8b 8e ?? ?? ?? ?? 48 8b 01 b2 03 ff 90 ?? ?? ?? ?? 48 8b 86 ?? ?? ?? ?? | b2 03
+site landmark_gate 33 - | 48 83 38 00 0f 84 ?? ?? ?? ?? 48 8b 18 80 bb ?? ?? ?? ?? 00 0f 84 ?? ?? ?? ?? 80 bb ?? ?? ?? ?? 00 0f 84 ?? ?? ?? ?? 80 bb ?? ?? ?? ?? 00 8b bc 24 ?? ?? ?? ?? | 0f 84 ?? ?? ?? ??
+site landmark_icon 26 - | 41 80 f5 15 80 bb ?? ?? ?? ?? 00 41 0f b6 fd b8 13 00 00 00 0f 45 f8 40 84 ed 0f 45 f8 4c 8b 6c 24 60 48 8d ac 24 ?? ?? ?? ?? 48 8d b4 24 ?? ?? ?? ?? 48 89 f1 e8 ?? ?? ?? ?? | 0f 45 f8
+site gather_spots 20 - | 48 8d 8c 24 ?? ?? ?? ?? 44 89 e2 e8 ?? ?? ?? ?? 80 78 60 00 0f 84 ?? ?? ?? ?? 66 0f 1f 84 00 00 00 00 00 81 e5 ff 03 00 00 48 6b c5 38 83 7c 06 2c 01 bb 00 00 00 00 80 d3 11 41 81 e7 ff 03 00 00 | 0f 84 ?? ?? ?? ??
+site critter_spots 58 - | 41 81 e4 ff 03 00 00 41 83 7c 3e 08 01 48 8b 84 24 ?? ?? ?? ?? b9 00 00 00 00 80 d1 11 41 80 7c 3e 0c 00 48 8b 94 24 ?? ?? ?? ?? 48 8b 00 8b 7c 90 fc 0f b6 e9 b8 00 00 00 00 0f 44 e8 4c 8d b4 24 ?? ?? ?? ?? 4c 89 f1 e8 ?? ?? ?? ?? | 0f 44 e8
+site hint_sync 20 39 | 48 8b 96 a0 00 00 00 48 89 c1 e8 ?? ?? ?? ?? 48 85 c0 74 ?? 44 0f b6 4b 34 44 8b 40 04 48 8b 96 a0 00 00 00 4c 89 f1 e8 ?? ?? ?? ?? 48 8b 86 78 01 00 00 | 44 0f b6 4b 34
+site hint_init 0 - | 48 89 86 78 01 00 00 48 85 c0 0f 84 ?? ?? ?? ?? 80 b8 60 17 00 00 00 0f 84 ?? ?? ?? ?? 48 83 b8 c8 16 00 00 00 | 48 89 86 78 01 00 00
+db 1273 13126
+hint 0 393 tag # 01 Flower: flowerSource
+hint 1 667 tag # 02 Mushroom: mushroomSource
+hint 2 419 tag # 03 Wild Fruit&Nut: fruitSource
+hint 2 712 tag # 03 Wild Fruit&Nut: nutSource
+hint 3 420 tag # 04 Waystation Fruit&Nut: fruitVillageSource
+hint 3 713 tag # 04 Waystation Fruit&Nut: nutVillageSource
+hint 4 1212 tag # 05 Vegetable: vegetableSource
+hint 5 884 id # 06 Berry Bush: id:source_berryBush
+hint 6 1264 tag # 07 Wood Stump: woodSource
+hint 7 12121 id # 08 Stump(untagged): idp:source_stump
+hint 7 12122 id # 08 Stump(untagged): idp:source_stump
+hint 7 12123 id # 08 Stump(untagged): idp:source_stump
+hint 7 12124 id # 08 Stump(untagged): idp:source_stump
+hint 7 12125 id # 08 Stump(untagged): idp:source_stump
+hint 7 12126 id # 08 Stump(untagged): idp:source_stump
+hint 7 12127 id # 08 Stump(untagged): idp:source_stump
+hint 7 12128 id # 08 Stump(untagged): idp:source_stump
+hint 7 12129 id # 08 Stump(untagged): idp:source_stump
+hint 7 12130 id # 08 Stump(untagged): idp:source_stump
+hint 7 12131 id # 08 Stump(untagged): idp:source_stump
+hint 7 12132 id # 08 Stump(untagged): idp:source_stump
+hint 8 580 tag # 09 Knot&Spore Wood: knotWoodSource
+hint 8 1085 tag # 09 Knot&Spore Wood: sporeWoodSource
+hint 9 738 tag # 10 Ore: oreSource
+hint 10 601 tag # 11 Lunar Ore: lunarOreSource
+hint 11 1100 tag # 12 Storm Debris: stormSalvageSource
+hint 12 514 tag # 13 Brambles: greensSource
+hint 13 875 tag # 14 Roots: rootSource
+hint 14 655 tag # 15 Moon Shard: moonShardSource
+hint 15 115 tag # 16 Dirty Relic: claySource
+hint 16 187 tag # 17 Blot: critterSource
+hint 17 159 tag # 18 Co-op Blot: coopCritterSource
+hint 18 186 tag # 19 Blot Hollow: critterHollowSource
+hint 19 158 tag # 20 Co-op Hollow: coopCritterHollowSource
+hint 20 379 tag # 21 Fish(Eddy): fishSource
+hint 21 942 tag # 22 Sky Fish Flock: skyFishFlock
+hint 22 944 tag # 23 Sky Fish School: skyFishSchoolSource
+hint 22 11527 id # 23 Sky Fish School: idp:source_skyFishSchool_resident
+hint 22 11528 id # 23 Sky Fish School: idp:source_skyFishSchool_resident
+hint 22 11529 id # 23 Sky Fish School: idp:source_skyFishSchool_resident
+hint 23 400 count # 24 Wild Fluffalo: fluffaloWildSource:cnt
+hint 24 399 count # 25 Village Fluffalo: fluffaloVillageSource:cnt
+hint 25 741 tag # 26 Wild Ox: oxWildSource
+hint 26 740 tag # 27 Village Ox: oxVillageSource
+hint 27 266 tag # 28 Old Pot: emptyPotSource
+hint 28 1094 tag # 29 Storm Chest: stormChestSource
+hint 29 289 tag # 30 Explorer Cache: explorerCacheSource
+hint 29 12153 id # 30 Explorer Cache: idp:source_explorerCache_onboarding
+hint 29 12154 id # 30 Explorer Cache: idp:source_explorerCache_onboarding
+hint 29 12155 id # 30 Explorer Cache: idp:source_explorerCache_onboarding
+hint 29 12156 id # 30 Explorer Cache: idp:source_explorerCache_onboarding
+hint 29 12157 id # 30 Explorer Cache: idp:source_explorerCache_onboarding
+hint 29 12158 id # 30 Explorer Cache: idp:source_explorerCache_onboarding
+hint 29 12159 id # 30 Explorer Cache: idp:source_explorerCache_onboarding
+hint 29 12160 id # 30 Explorer Cache: idp:source_explorerCache_onboarding
+hint 29 12161 id # 30 Explorer Cache: idp:source_explorerCache_onboarding
+hint 29 12162 id # 30 Explorer Cache: idp:source_explorerCache_onboarding
+hint 29 12163 id # 30 Explorer Cache: idp:source_explorerCache_onboarding
+hint 29 12164 id # 30 Explorer Cache: idp:source_explorerCache_onboarding
+hint 30 7189 id # 31 Supply Cache: id:source_supplyCache
+hint 31 9063 id # 32 Hidden Bell&Pot: id:source_hiddenBell
+hint 31 9064 id # 32 Hidden Bell&Pot: id:source_hiddenPot
+hint 32 582 tag # 33 Lantern: lanternSource
+hint 33 69 tag # 34 Bell: bellSource
+hint 34 1257 tag # 35 Wind Chime: windChimeSource
+hint 35 95 tag # 36 Campfire&Bonfire: campFireSource
+hint 35 446 id # 36 Campfire&Bonfire: id:source_bonFire_Human
+hint 35 447 id # 36 Campfire&Bonfire: id:source_bonFire_Shrineworks
+hint 36 673 tag # 37 Music Speaker: musicBoxBackgroundSource
+hint 37 968 tag # 38 Beacon Energy: sparkShardSource
+hint 38 9068 id # 39 Whale Migration: id:source_whaleMigration
+hint 39 343 tag # 40 Gifting Fest: FestivalGifting
+hint 40 331 tag # 41 Feast of Bears: festivalBears
+hint 41 911 tag # 42 Shadow Fest&Neep: shadowFestival
+hint 41 683 tag # 42 Shadow Fest&Neep: neepSource
+hint 41 11440 id # 42 Shadow Fest&Neep: id:source_shadow_NeepMother
+hint 42 365 tag # 43 Trikkwalla: FestivalTricks
+hint 43 367 tag # 44 Wildflower Fest: festivalWildflower
+hint 43 7185 id # 44 Wildflower Fest: id:source_festivalWildflower_progressionItem
+hint 44 10051 id # 45 Mini Gifting: id:source_miniGiftingPresent
+hint 44 10052 id # 45 Mini Gifting: id:source_miniGifting_tree
+hint 45 10056 id # 46 Rudi Targets: id:source_RudiRolePlay_MusicBoss
+hint 45 10057 id # 46 Rudi Targets: id:source_Rudi_skytarget
+hint 45 10058 id # 46 Rudi Targets: id:source_Rudi_skytarget2
+hint 46 10060 id # 47 Spirit Objects: id:source_spirit_candle
+hint 46 10059 id # 47 Spirit Objects: id:source_spirit_ampDeposit
+hint 46 5888 id # 47 Spirit Objects: id:source_floatingSpirit
+hint 47 10055 id # 48 Fossil Rubble: id:source_rubblePile_fossilHarvestable
+hint 48 9608 id # 49 Quest Objects: id:questItem_highWindmillTerminal
+hint 48 9688 id # 49 Quest Objects: id:questItem_lowWindmillTerminal
+hint 48 10035 id # 49 Quest Objects: id:questItem_villageOfferingShrineDock
+hint 48 10036 id # 49 Quest Objects: id:questItem_villageOfferingShrineMarket
+hint 48 10037 id # 49 Quest Objects: id:questItem_villageOfferingShrinePeak
+hint 48 8158 id # 49 Quest Objects: idp:source_onboarding_mannequin
+hint 48 8159 id # 49 Quest Objects: idp:source_onboarding_mannequin
+hint 48 8160 id # 49 Quest Objects: idp:source_onboarding_mannequin

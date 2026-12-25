@@ -1,10 +1,14 @@
 //! 実行中のゲームのメモリだけを書き換える小さなメニュー。ファイルは変更しない。
 
+pub mod code;
+pub mod data;
 pub mod engine;
 pub mod features;
-mod hint_table;
+pub mod hintdb;
 pub mod hints;
 pub mod lang;
+pub mod port;
+pub mod table;
 #[cfg(windows)]
 mod win;
 
@@ -42,6 +46,8 @@ pub struct App {
     /// 画面の題名と設定の保存先
     pub name: &'static str,
     pub menu: Vec<Row>,
+    /// 書き換える場所などの、組み込みの表
+    pub table: table::Table,
     /// 押されているキーを読む関数 (使う項目がある場合だけ)
     pub read_keys: Option<fn() -> u32>,
 }

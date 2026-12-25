@@ -4,8 +4,9 @@ use std::borrow::Cow;
 use std::collections::BTreeMap;
 use std::ffi::c_void;
 use std::fmt::Write as _;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::ptr::{null, null_mut};
+use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 use std::time::{Duration, Instant};
 
 use windows_sys::Win32::Foundation::*;
@@ -24,7 +25,10 @@ use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
 use crate::engine::{locate, Cave, Found, Label, Site};
 use crate::lang::{self, tr, Text};
-use crate::{hints, App, Item, Row};
+use crate::code::Image;
+use crate::data::{Data, Hint};
+use crate::table::Table;
+use crate::{hintdb, hints, App, Item, Row};
 
 const GAME_EXE: &str = "SpiritCrossingClient-Win64-Shipping.exe";
 const STEAM_URL: &str = "steam://rungameid/2321960";
@@ -101,6 +105,8 @@ struct Game {
     pid: u32,
     h: HANDLE,
     text: u64,
+    /// exe の作成時刻 (版の見分けに使う)
+    stamp: u32,
 }
 
 type Res<T> = Result<T, String>;
@@ -136,6 +142,14 @@ impl Game {
         }
     }
 
+    /// ゲームの exe。メモリの中のコードは書き換え済みのことがあるので、照合にはファイルを使う
+    fn image(&self) -> Option<Image> {
+        let (mut buf, mut n) = ([0u16; 1024], 1024);
+        unsafe { QueryFullProcessImageNameW(self.h, PROCESS_NAME_WIN32, buf.as_mut_ptr(), &mut n) };
+        let img = Image::new(std::fs::read(from_w(&buf)).ok()?)?;
+        (img.stamp == self.stamp).then_some(img)
+    }
+
     fn alive(&self) -> bool {
         unsafe { WaitForSingleObject(self.h, 0) == WAIT_TIMEOUT }
     }
@@ -150,6 +164,7 @@ impl Game {
         if pe > 0xc00 || &hd[pe..pe + 4] != b"PE\0\0" {
             return Err("bad PE header".into());
         }
+        self.stamp = u32_at(pe + 8) as u32;
         let first = pe + 24 + u16_at(pe + 20);
         let sections = (0..u16_at(pe + 6)).map(|i| first + i * 40).take_while(|s| s + 40 <= hd.len());
         let s = sections.into_iter().find(|&s| &hd[s..s + 6] == b".text\0").ok_or("no .text")?;
@@ -268,10 +283,13 @@ struct Hints {
     on: bool,
     mask: u64,
     second_table: bool,
+    /// 種類ごとの番号
+    entries: Vec<Hint>,
 }
 
 struct State {
     app: App,
+    table: Table,
     game: Game,
     slots: Vec<Slot>,
     hints: Hints,
@@ -395,6 +413,7 @@ impl State {
             return;
         }
         let on = self.hints.mask != 0;
+        HINTS_USED.store(on, Relaxed);
         let r = (|| {
             if on {
                 self.install(&hints::CAVE)?;
@@ -402,7 +421,7 @@ impl State {
                 let table = hints::table_slot(self.hints.second_table);
                 let ptr = self.cave_addr(&hints::CAVE, table).unwrap();
                 self.write_cells(&hints::CAVE, &[
-                    (table, hints::table(self.hints.mask)),
+                    (table, hints::table(&self.hints.entries, self.hints.mask)),
                     (hints::hint_table, ptr.to_le_bytes().to_vec()),
                     (hints::hint_all, vec![(self.hints.mask == ALL_TYPES) as u8]),
                 ])?;
@@ -419,6 +438,16 @@ impl State {
                 self.failed = Some(Text::Key("hints"));
                 self.logf(format!("hints: {e}"));
             }
+        }
+    }
+
+    /// ゲームの中で見つかった、新しいヒントの番号を使う
+    fn new_hints(&mut self, new: hintdb::Hints) {
+        self.hints.entries = self.table.set_hints(&new);
+        self.logf(format!("hint data: {:?}, missing {:?}", new.size, new.missing));
+        save_table(&self.dir, &self.table);
+        if self.hints.on {
+            self.apply_hints();
         }
     }
 
@@ -779,6 +808,8 @@ unsafe extern "system" fn wnd_proc(h: HWND, m: u32, wp: WPARAM, lp: LPARAM) -> L
                 }
             }
         }
+        // SAFETY: watch_hints が渡した Box
+        WM_NEW_HINTS => s.new_hints(*Box::from_raw(lp as *mut hintdb::Hints)),
         WM_RBUTTONDOWN => s.back(),
         WM_HOTKEY => match wp as i32 {
             HK_MENU => s.show(!s.visible),
@@ -859,7 +890,7 @@ fn open_game(pid: u32) -> Result<(Game, Vec<u8>), (&'static str, String)> {
     if h.is_null() {
         return Err(("err_open", os_err("open")));
     }
-    let mut game = Game { pid, h, text: 0 };
+    let mut game = Game { pid, h, text: 0, stamp: 0 };
     for _ in 0..300 {
         if let Some(base) = module_base(pid) {
             let text = game.read_text(base).map_err(|e| ("err_load", e))?;
@@ -874,9 +905,78 @@ fn open_game(pid: u32) -> Result<(Game, Vec<u8>), (&'static str, String)> {
 }
 
 /// 全項目の書き換え位置を並列に探す。1か所でも見つからない項目は使えない扱いにする。
-fn locate_all(sets: &[&'static [Site]], text: &[u8]) -> Vec<Result<Vec<Found>, String>> {
+const TABLE_FILE: &str = "update.txt";
+
+fn save_table(dir: &Path, table: &Table) {
+    let _ = std::fs::write(dir.join(TABLE_FILE), table.to_string());
+}
+
+// ---- ヒントの番号の更新 ----
+
+const WM_NEW_HINTS: u32 = WM_APP + 1;
+static HINTS_USED: AtomicBool = AtomicBool::new(false);
+/// 定義データを探すまでの待ち時間 (起動後、2回目)。配信された定義は、起動して少したってから読み込まれる
+const HINT_WAITS: [Duration; 2] = if TESTING { [Duration::from_secs(4); 2] } else { [Duration::from_secs(60), Duration::from_secs(240)] };
+
+/// ヒントを使っている間だけ、ゲームのメモリから定義データを探し、今より新しければ知らせる。読むだけで書き込まない。
+fn watch_hints(game: HANDLE, window: HWND, mut now: (usize, usize)) {
+    unsafe { SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_LOWEST) };
+    for wait in HINT_WAITS {
+        std::thread::sleep(wait);
+        while !HINTS_USED.load(Relaxed) {
+            std::thread::sleep(Duration::from_secs(5));
+        }
+        if let Some(new) = hintdb::newest(find_configs(game), now) {
+            if new.size == now {
+                return;
+            }
+            now = new.size;
+            unsafe { PostMessageW(window, WM_NEW_HINTS, 0, Box::into_raw(Box::new(new)) as LPARAM) };
+        }
+    }
+}
+
+fn find_configs(game: HANDLE) -> Vec<hintdb::Hints> {
+    /// 一度に読む大きさと、定義データの先頭の目次が収まる大きさ
+    const CHUNK: usize = 16 << 20;
+    const HEAD: usize = 0x2000;
+    /// 定義データの大きさの範囲 (今は約 20 MB)
+    const SIZE: std::ops::Range<usize> = 8 << 20..128 << 20;
+    let read = |at: usize, b: &mut Vec<u8>, n: usize| {
+        let mut got = 0;
+        b.resize(n, 0);
+        unsafe { ReadProcessMemory(game, at as _, b.as_mut_ptr() as _, n, &mut got) };
+        b.truncate(got);
+    };
+    let (mut out, mut at, mut b, mut db) = (vec![], 0usize, vec![], vec![]);
+    let mut m: MEMORY_BASIC_INFORMATION = unsafe { std::mem::zeroed() };
+    while unsafe { VirtualQueryEx(game, at as _, &mut m, size_of_val(&m)) } != 0 {
+        let (start, size) = (m.BaseAddress as usize, m.RegionSize);
+        at = start + size;
+        if m.State != MEM_COMMIT || m.Type != MEM_PRIVATE || m.Protect != PAGE_READWRITE || size < SIZE.start {
+            continue;
+        }
+        for from in (0..size - SIZE.start).step_by(CHUNK) {
+            read(start + from, &mut b, (CHUNK + HEAD).min(size - from));
+            for o in (0..b.len().min(CHUNK)).step_by(16) {
+                let Some(counts) = hintdb::probe(&b[o..]) else { continue };
+                let counts = counts.map(|c| {
+                    read(start + from + o + c, &mut db, 4);
+                    db[..].try_into().map_or(0, u32::from_le_bytes)
+                });
+                if hintdb::plausible(counts) {
+                    read(start + from + o, &mut db, SIZE.end.min(size - from - o));
+                    out.extend(hintdb::hints(&db));
+                }
+            }
+        }
+    }
+    out
+}
+
+fn locate_all(sets: &[&'static [Site]], data: &Data, text: &[u8]) -> Vec<Result<Vec<Found>, String>> {
     std::thread::scope(|sc| {
-        let jobs: Vec<Vec<_>> = sets.iter().map(|sites| sites.iter().map(|s| sc.spawn(move || locate(s, text))).collect()).collect();
+        let jobs: Vec<Vec<_>> = sets.iter().map(|sites| sites.iter().map(|s| sc.spawn(move || locate(s, data.sites.get(s.name), text))).collect()).collect();
         jobs.into_iter().map(|j| j.into_iter().map(|t| t.join().unwrap()).collect()).collect()
     })
 }
@@ -909,11 +1009,21 @@ pub fn run(app: App) {
     let mut items = vec![];
     all_items(&app.menu, &mut items);
     let sets: Vec<_> = items.iter().map(|i| i.sites).chain([hints::SITES]).collect();
-    let mut found = locate_all(&sets, &text);
+    let mut table = app.table.clone().or_saved(std::fs::read_to_string(dir.join(TABLE_FILE)).ok());
+    let mut report = String::new();
+    if table.base.stamp != game.stamp {
+        // ゲームが更新された。exe を読めなければ、今の表のまま探す
+        if let Some(img) = game.image() {
+            report = table.update(&img, &sets.iter().copied().flatten().collect::<Vec<_>>()).replace('\n', "\r\n");
+            save_table(&dir, &table);
+        }
+    }
+    let data = table.usable();
+    let mut found = locate_all(&sets, &data, &text);
     let size = text.len();
     drop(text);
 
-    let mut log = format!("lang={} code={size} bytes, read {t1:?}, search {:?}\r\n", lang::current(), t0.elapsed() - t1);
+    let mut log = format!("lang={} game={:08x} code={size} bytes, read {t1:?}, search {:?}\r\n{report}", lang::current(), game.stamp, t0.elapsed() - t1);
     let names = items.iter().map(|i| i.id).chain(["hints"]);
     let mut found: Vec<_> = names.zip(found.drain(..)).map(|(id, r)| match r {
         Ok(f) => {
@@ -930,8 +1040,8 @@ pub fn run(app: App) {
     let hint_found = found.pop().unwrap();
     let slots = items.into_iter().zip(found).map(|(item, found)| Slot { item, found, on: 0, keys: 0, want: 0 }).collect();
     let state = Box::leak(Box::new(State {
-        app, game, slots,
-        hints: Hints { found: hint_found, on: false, mask: 0, second_table: false },
+        app, table, game, slots,
+        hints: Hints { found: hint_found, on: false, mask: 0, second_table: false, entries: data.hints },
         caves: vec![], failed: None, dir, log,
         hwnd: null_mut(), visible: false, hotkey: false, path: vec![], sel: 0,
         scale: 1.0, width: 0, badge: 0, font: null_mut(), small: null_mut(),
@@ -951,6 +1061,8 @@ pub fn run(app: App) {
         }
         state.focus_changed();
         let process = state.game.h as *mut c_void;
+        let (game, window, now) = (process as usize, state.hwnd as usize, data.db);
+        std::thread::spawn(move || watch_hints(game as _, window as _, now));
         loop {
             let wait = if state.polling() { KEY_POLL_MS } else { INFINITE };
             if MsgWaitForMultipleObjects(1, &process, 0, wait, QS_ALLINPUT) == WAIT_OBJECT_0 {

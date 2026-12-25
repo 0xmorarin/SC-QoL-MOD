@@ -2,14 +2,11 @@
 
 use memchr::memmem;
 
-/// 書き換える1か所。`??` は更新で変わりやすい値 (分岐先・スタック位置など)。
+use crate::data::Spec;
+
+/// 書き換える1か所。探し方は data.txt にある
 pub struct Site {
     pub name: &'static str,
-    pub pat: &'static str,
-    /// パターン先頭から書き換え位置まで
-    pub off: usize,
-    /// 本来の命令 (`??` 可)。一致しなければ書き換えない
-    pub old: &'static str,
     pub new: New,
     pub fix: &'static [Fix],
 }
@@ -27,8 +24,8 @@ pub enum New {
 pub enum Fix {
     /// 書き換えた命令の次
     Back(Label),
-    /// パターン先頭から n バイト目にある call の行き先
-    Call(Label, usize),
+    /// パターンの中の call の行き先 (data.txt に書いた順)
+    Call(Label),
 }
 
 /// ゲームのメモリに置く追加コード1つ分 (start から end まで)
@@ -97,21 +94,22 @@ pub struct Found {
     pub new: &'static New,
 }
 
-pub fn locate(s: &'static Site, text: &[u8]) -> Result<Found, String> {
-    let hits = Pattern::parse(s.pat).find(text);
+pub fn locate(s: &'static Site, spec: Option<&Spec>, text: &[u8]) -> Result<Found, String> {
+    let spec = spec.ok_or_else(|| format!("{}: not available for this version", s.name))?;
+    let hits = Pattern::parse(&spec.pat).find(text);
     let [hit] = hits[..] else {
         return Err(format!("{}: {}", s.name, if hits.is_empty() { "not found" } else { "ambiguous" }));
     };
-    let (off, old) = (hit + s.off, Pattern::parse(s.old));
+    let (off, old) = (hit + spec.off, Pattern::parse(&spec.old));
     if !old.matches(&text[off..]) {
         return Err(format!("{}: unexpected original code", s.name));
     }
+    let mut calls = spec.calls.iter();
     let fix = s.fix.iter().map(|f| match *f {
         Fix::Back(cell) => (cell, off + old.len()),
-        Fix::Call(cell, n) => {
-            let at = hit + n;
-            let rel = i32::from_le_bytes(text[at + 1..at + 5].try_into().unwrap());
-            (cell, (at + 5).wrapping_add_signed(rel as isize))
+        Fix::Call(cell) => {
+            let at = hit + calls.next().expect("data.txt: call");
+            (cell, call_target(text, at))
         }
     });
     let fix = fix.collect();
@@ -133,6 +131,11 @@ impl Found {
             }
         }
     }
+}
+
+pub fn call_target(text: &[u8], at: usize) -> usize {
+    let rel = i32::from_le_bytes(text[at + 1..at + 5].try_into().unwrap());
+    (at + 5).wrapping_add_signed(rel as isize)
 }
 
 /// exe ファイルの中の .text (更新時の確認用)

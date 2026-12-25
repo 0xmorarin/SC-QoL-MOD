@@ -1,0 +1,49 @@
+01 Flower | flowerSource
+02 Mushroom | mushroomSource
+03 Wild Fruit&Nut | fruitSource nutSource
+04 Waystation Fruit&Nut | fruitVillageSource nutVillageSource
+05 Vegetable | vegetableSource
+06 Berry Bush | id:source_berryBush
+07 Wood Stump | woodSource
+08 Stump(untagged) | idp:source_stump
+09 Knot&Spore Wood | knotWoodSource sporeWoodSource
+10 Ore | oreSource
+11 Lunar Ore | lunarOreSource
+12 Storm Debris | stormSalvageSource
+13 Brambles | greensSource
+14 Roots | rootSource
+15 Moon Shard | moonShardSource
+16 Dirty Relic | claySource
+17 Blot | critterSource
+18 Co-op Blot | coopCritterSource
+19 Blot Hollow | critterHollowSource
+20 Co-op Hollow | coopCritterHollowSource
+21 Fish(Eddy) | fishSource
+22 Sky Fish Flock | skyFishFlock
+23 Sky Fish School | skyFishSchoolSource idp:source_skyFishSchool_resident
+24 Wild Fluffalo | fluffaloWildSource:cnt
+25 Village Fluffalo | fluffaloVillageSource:cnt
+26 Wild Ox | oxWildSource
+27 Village Ox | oxVillageSource
+28 Old Pot | emptyPotSource
+29 Storm Chest | stormChestSource
+30 Explorer Cache | explorerCacheSource idp:source_explorerCache_onboarding
+31 Supply Cache | id:source_supplyCache
+32 Hidden Bell&Pot | id:source_hiddenBell id:source_hiddenPot
+33 Lantern | lanternSource
+34 Bell | bellSource
+35 Wind Chime | windChimeSource
+36 Campfire&Bonfire | campFireSource id:source_bonFire_Human id:source_bonFire_Shrineworks
+37 Music Speaker | musicBoxBackgroundSource
+38 Beacon Energy | sparkShardSource
+39 Whale Migration | id:source_whaleMigration
+40 Gifting Fest | FestivalGifting
+41 Feast of Bears | festivalBears
+42 Shadow Fest&Neep | shadowFestival neepSource id:source_shadow_NeepMother
+43 Trikkwalla | FestivalTricks
+44 Wildflower Fest | festivalWildflower id:source_festivalWildflower_progressionItem
+45 Mini Gifting | id:source_miniGiftingPresent id:source_miniGifting_tree
+46 Rudi Targets | id:source_RudiRolePlay_MusicBoss id:source_Rudi_skytarget id:source_Rudi_skytarget2
+47 Spirit Objects | id:source_spirit_candle id:source_spirit_ampDeposit id:source_floatingSpirit
+48 Fossil Rubble | id:source_rubblePile_fossilHarvestable
+49 Quest Objects | id:questItem_highWindmillTerminal id:questItem_lowWindmillTerminal id:questItem_villageOfferingShrineDock id:questItem_villageOfferingShrineMarket id:questItem_villageOfferingShrinePeak idp:source_onboarding_mannequin

@@ -4,8 +4,8 @@
 //! 追加コードはその値を読む所に入り、選んだ種類で採取できる物なら「出す」に読み替える。
 //! 変えるのは目印を作る関数への引数だけで、受信したデータ自体は書き換えない。
 
+use crate::data::Hint;
 use crate::engine::{Cave, Fix, Label, New, Site};
-pub use crate::hint_table::ENTRIES;
 
 /// 採取可否ではなく、残り回数で判定する
 pub const CNT: u32 = 1 << 24;
@@ -135,27 +135,13 @@ extern "C" {
 pub const CAVE: Cave = Cave { start: hint_cave_start, end: hint_cave_end };
 
 pub static SITES: &[Site] = &[
-    Site {
-        name: "hint_sync",
-        pat: "48 8b 96 a0 00 00 00 48 89 c1 e8 ?? ?? ?? ?? 48 85 c0 74 ?? 44 0f b6 4b 34 44 8b 40 04 48 8b 96 a0 00 00 00 4c 89 f1 e8 ?? ?? ?? ?? 48 8b 86 78 01 00 00",
-        off: 20,
-        old: "44 0f b6 4b 34",
-        new: New::Hook(hint_sync),
-        fix: &[Fix::Back(hint_sync_back), Fix::Call(hint_marker, 39)],
-    },
-    Site {
-        name: "hint_init",
-        pat: "48 89 86 78 01 00 00 48 85 c0 0f 84 ?? ?? ?? ?? 80 b8 60 17 00 00 00 0f 84 ?? ?? ?? ?? 48 83 b8 c8 16 00 00 00",
-        off: 0,
-        old: "48 89 86 78 01 00 00",
-        new: New::Hook(hint_init),
-        fix: &[Fix::Back(hint_init_back)],
-    },
+    Site { name: "hint_sync", new: New::Hook(hint_sync), fix: &[Fix::Back(hint_sync_back), Fix::Call(hint_marker)] },
+    Site { name: "hint_init", new: New::Hook(hint_init), fix: &[Fix::Back(hint_init_back)] },
 ];
 
 /// 選んだ種類 (ビット = 種類番号) の判定表。末尾は 0
-pub fn table(mask: u64) -> Vec<u8> {
-    let picked = ENTRIES.iter().filter(|e| mask >> e.0 & 1 != 0);
+pub fn table(entries: &[Hint], mask: u64) -> Vec<u8> {
+    let picked = entries.iter().filter(|e| mask >> e.0 & 1 != 0);
     let words = picked.map(|&(_, value, flags)| value as u32 | flags).chain([0]);
     words.flat_map(u32::to_le_bytes).collect()
 }
